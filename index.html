@@ -1283,6 +1283,12 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
     };
   }
   // Lien vers la page "confirmer.html" (bouton "Confirmer le rendez-vous" dans l'email)
+  // Code secret long et imprévisible : sans lui, impossible d'annuler ou de déplacer le rendez-vous
+  function jetonSecret(){
+    const a = new Uint8Array(16);
+    (self.crypto && crypto.getRandomValues ? crypto : { getRandomValues: arr => { for (let i=0;i<arr.length;i++) arr[i]=Math.floor(Math.random()*256); return arr; } }).getRandomValues(a);
+    return Array.from(a, b => b.toString(36).padStart(2,'0')).join('').toUpperCase();
+  }
   function confirmLink(data){
     const p = emailParams(data);
     const u = new URL('confirmer.html', location.href);
@@ -1339,7 +1345,7 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
     const data = collect();
     if (data['bot-field']) return;
     delete data['bot-field'];
-    data['Référence'] = 'RDV-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    data['Référence'] = 'RDV-' + Date.now().toString(36).toUpperCase() + '-' + jetonSecret();
     submitBtn.disabled = true; submitBtn.textContent = 'Envoi en cours…';
     try {
       // Agenda Google en premier : vérifie que le créneau est toujours libre et le bloque
