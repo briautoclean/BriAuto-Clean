@@ -580,6 +580,8 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
 
 
 </style>
+<!-- Test anti-robot Cloudflare Turnstile (invisible, sans cookie) -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
 <div class="scroll-progress" id="scrollProgress"></div>
@@ -868,7 +870,7 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
         </div>
       </div>
 
-      <form class="card reveal" style="--d:.15s" id="bookingForm" name="rendez-vous" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+      <form class="card reveal" style="--d:.15s" id="bookingForm" name="rendez-vous" method="POST">
         <input type="hidden" name="form-name" value="rendez-vous">
         <input type="hidden" name="subject" id="mailSubject" value="Nouveau rendez-vous — BriAuto Clean">
         <p style="display:none"><label>Ne pas remplir : <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
@@ -980,6 +982,7 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
           <textarea id="message" name="Message" placeholder="Précisions sur votre véhicule, vos disponibilités..."></textarea>
         </div>
 
+        <div class="cf-turnstile" data-sitekey="__TURNSTILE_SITEKEY__" data-theme="light" data-language="fr" data-refresh-expired="auto" style="margin:4px 0 14px"></div>
         <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Envoyer ma demande de rendez-vous</button>
         <div id="formStatus" class="form-status" role="status" aria-live="polite" hidden></div>
         <p class="form-note">En envoyant ce formulaire, votre demande est transmise directement par email à BriAuto Clean. Le total affiché est indicatif et sera confirmé avec vous.</p>
@@ -1248,18 +1251,6 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
     });
     return data;
   }
-  async function sendNetlify(data){
-    const res = await fetch('/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams(data).toString()
-    });
-    if (!res.ok) throw new Error('netlify ' + res.status);
-  }
-  // ===== EmailJS : email récapitulatif en tableau =====
-  // Remplir ces 3 valeurs avec celles de ton compte EmailJS (emailjs.com).
-  const EMAILJS = { serviceId: 'default_service', templateId: 'template_57qke5r', publicKey: 'm2zdLgJgpaYPUhSGi' };
-  const emailjsReady = () => EMAILJS.serviceId && EMAILJS.templateId && EMAILJS.publicKey;
   function niceDate(iso){
     if (!iso) return '—';
     const [y, m, d] = iso.split('-').map(Number);
@@ -1296,23 +1287,19 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
       d: data['Date souhaitée'] || '', id: data['Référence'] || '' }).toString();
     return u.toString();
   }
-  async function sendEmailJS(data){
-    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ service_id: EMAILJS.serviceId, template_id: EMAILJS.templateId, user_id: EMAILJS.publicKey,
-        template_params: Object.assign(emailParams(data), { lien_confirmation: confirmLink(data) }) })
-    });
-    if (!res.ok) throw new Error('emailjs ' + res.status);
-  }
   // ===== Google Agenda : ajout automatique du rendez-vous =====
   // Coller ici l'adresse de l'application Web Google Apps Script (se termine par /exec).
   const GOOGLE_AGENDA_URL = 'https://script.google.com/macros/s/AKfycbxfXrKv9wPuuyY4x8wpgAqtIdKjMVTPCPxxfJShjKlgfe8u5OocRJeuJ_utHue0CXm6/exec';
   const GOOGLE_AGENDA_CLE = 'briauto-2026';
+  function tokenTurnstile(){
+    try { if (typeof turnstile !== 'undefined' && turnstile.getResponse) return turnstile.getResponse() || ''; } catch(e){}
+    const el = document.querySelector('[name="cf-turnstile-response"]'); return el ? el.value : '';
+  }
+  function resetTurnstile(){ try { if (typeof turnstile !== 'undefined' && turnstile.reset) turnstile.reset(); } catch(e){} }
   function sendGoogleAgenda(data){
     if (!GOOGLE_AGENDA_URL) return Promise.resolve();
     const p = emailParams(data);
-    const payload = Object.assign({}, p, { cle: GOOGLE_AGENDA_CLE, date: data['Date souhaitée'] || '', heure: data['Heure souhaitée'] || '', rdvId: data['Référence'] || '', lien: confirmLink(data) });
+    const payload = Object.assign({}, p, { cle: GOOGLE_AGENDA_CLE, date: data['Date souhaitée'] || '', heure: data['Heure souhaitée'] || '', rdvId: data['Référence'] || '', lien: confirmLink(data), captcha: tokenTurnstile() });
     // pour "Peu importe", le script crée un événement sur toute la journée
     // "no-cors" + text/plain : accepté par Google Apps Script sans configuration supplémentaire
     // réponse lue pour détecter un créneau déjà pris ; si l'agenda ne répond pas, on n'empêche pas la demande
@@ -1320,19 +1307,6 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 25000) : null;
     return fetch(GOOGLE_AGENDA_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
       .then(r => r.json()).catch(() => ({})).finally(() => clearTimeout(timer));
-  }
-  async function sendFormSubmit(data){
-    const payload = Object.assign({}, data, {
-      _subject: 'Nouvelle demande de rendez-vous — BriAuto Clean', _template: 'table', _captcha: 'false'
-    });
-    delete payload['form-name'];
-    const res = await fetch('https://formsubmit.co/ajax/briauto.cleaning@gmail.com', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || String(out.success) !== 'true') throw new Error('formsubmit');
   }
   bookingForm.addEventListener('submit', async e => {
     e.preventDefault();
@@ -1348,19 +1322,26 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
     data['Référence'] = 'RDV-' + Date.now().toString(36).toUpperCase() + '-' + jetonSecret();
     submitBtn.disabled = true; submitBtn.textContent = 'Envoi en cours…';
     try {
-      // Agenda Google en premier : vérifie que le créneau est toujours libre et le bloque
+      const token = tokenTurnstile();
+      if (!token) {
+        showStatus('err', "Vérification anti-robot en cours. Patientez une seconde, puis renvoyez votre demande.");
+        resetTurnstile();
+        return;
+      }
+      // Agenda Google = seule porte : vérifie l'anti-robot, bloque le créneau et envoie l'e-mail de notification
       const agenda = await sendGoogleAgenda(data);
+      resetTurnstile();
       if (agenda && agenda.conflit) {
         showStatus('err', "Désolé, ce créneau vient d'être réservé par un autre client. Choisissez un autre horaire ci-dessus.");
         if (window.briautoCreneauPris) window.briautoCreneauPris(data['Date souhaitée'], data['Heure souhaitée']);
         return;
       }
-      // Email en tableau (EmailJS) + enregistrement Netlify ; FormSubmit en dernier secours
-      const results = await Promise.allSettled([
-        sendNetlify(data),
-        emailjsReady() ? sendEmailJS(data) : Promise.reject(new Error('emailjs non configuré'))
-      ]);
-      if (results.every(r => r.status === 'rejected')) await sendFormSubmit(data);
+      if (!agenda || agenda.ok !== true) {
+        if (agenda && agenda.captcha === false) showStatus('err', "La vérification anti-robot a échoué. Rechargez la page et réessayez.");
+        else if (agenda && agenda.erreur && /trop de demandes/i.test(agenda.erreur)) showStatus('err', agenda.erreur);
+        else showStatus('err', "L'envoi n'a pas abouti. Réessayez dans un instant, ou écrivez-nous à <a href=\"mailto:briauto.cleaning@gmail.com\">briauto.cleaning@gmail.com</a>.");
+        return;
+      }
       showStatus('ok', "Demande envoyée. Nous revenons vers vous rapidement pour confirmer le créneau.");
       if (window.briautoMerci) window.briautoMerci(p0);
       bookingForm.reset(); setMode('formule'); updateTotal();
