@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>if(self!==top){try{top.location=self.location.href;}catch(e){document.documentElement.style.display='none';}}</script>
 <title>BriAuto Clean — Nettoyage auto avec récupération du véhicule | Oissery (77)</title>
 <link rel="canonical" href="https://briautoclean.github.io/BriAuto-Clean/">
 <meta name="theme-color" content="#24083F">
@@ -1243,6 +1245,8 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
   const formStatus = document.getElementById('formStatus');
   const submitBtn = document.getElementById('submitBtn');
   function showStatus(kind, html){ formStatus.className = 'form-status ' + kind; formStatus.innerHTML = html; formStatus.hidden = false; }
+  // Neutralise le HTML d'un texte (defense anti-injection) : a utiliser pour tout contenu venant d'une source externe
+  function echapperHtml(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   function collect(){
     const data = {};
     new FormData(bookingForm).forEach((value, key) => {
@@ -1338,7 +1342,7 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
       }
       if (!agenda || agenda.ok !== true) {
         if (agenda && agenda.captcha === false) showStatus('err', "La vérification anti-robot a échoué. Rechargez la page et réessayez.");
-        else if (agenda && agenda.erreur && /trop de demandes/i.test(agenda.erreur)) showStatus('err', agenda.erreur);
+        else if (agenda && agenda.erreur && /trop de demandes/i.test(agenda.erreur)) showStatus('err', echapperHtml(agenda.erreur));
         else showStatus('err', "L'envoi n'a pas abouti. Réessayez dans un instant, ou écrivez-nous à <a href=\"mailto:briauto.cleaning@gmail.com\">briauto.cleaning@gmail.com</a>.");
         return;
       }
@@ -1381,7 +1385,7 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
     const index = pkgCards.findIndex(p => checked && p.value === checked.value);
     if (index < 0) { pkgDetail.hidden = true; return; }
     const p = pkgCards[index];
-    const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const esc = echapperHtml;
     pkgDetail.innerHTML = '<h3>Formule ' + esc(p.name) + ' — ' + esc(p.title) + '</h3><p>' + esc(p.desc) + '</p><ul>' +
       itemsFor(index).map(i => '<li>' + checkIcon + '<span>' + esc(i) + '</span></li>').join('') + '</ul>';
     pkgDetail.hidden = false;
@@ -1452,7 +1456,7 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
         detail.innerHTML = '';
         step2.textContent = 'Choisissez vos prestations';
       } else {
-        const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const esc = echapperHtml;
         const items = itemsFor(i).filter(t => !/si l'option est choisie/i.test(t));
         detail.innerHTML = '<b>Déjà compris dans la formule ' + esc(base.closest('label').querySelector('strong').textContent.replace(/^Formule /,'')) + ' :</b> ' + items.map(esc).join(' · ');
         step2.textContent = 'Ajoutez des options si vous le souhaitez (facultatif)';
@@ -1882,7 +1886,7 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
     if (selDate) chargerMois(selDate.getFullYear(), selDate.getMonth(), true);
     chargerMois(viewYear, viewMonth, true);
     renderCalendar(); renderSlots(); syncFields();
-    const quand = texteCreneau(iso, heure);
+    const quand = echapperHtml(texteCreneau(iso, heure));
     dtAlert.innerHTML = '<span class="dt-alert-ico">!</span><span><strong>Ce créneau n\'est plus disponible.</strong> Le créneau ' + quand +
       ' vient d\'être réservé par un autre client. Choisissez un autre jour ou une autre heure ci-dessous, puis renvoyez votre demande.</span>';
     dtAlert.hidden = false;
