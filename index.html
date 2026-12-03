@@ -1982,7 +1982,13 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
       const li = document.createElement('li');
       li.setAttribute('role', 'option'); li.id = 'adr-opt-' + i;
       li.setAttribute('aria-selected', i === adrIndex ? 'true' : 'false');
-      li.innerHTML = pinIcon + '<span>' + (p.name || p.label) + '<small>' + (p.postcode || '') + ' ' + (p.city || '') + '</small></span>';
+      li.innerHTML = pinIcon;                                                 // icône maison (HTML sûr)
+      const adrNom = document.createElement('span');
+      adrNom.appendChild(document.createTextNode(p.name || p.label || ''));   // texte pur : aucune injection possible depuis l'API d'adresses
+      const adrLieu = document.createElement('small');
+      adrLieu.textContent = ((p.postcode || '') + ' ' + (p.city || '')).trim();
+      adrNom.appendChild(adrLieu);
+      li.appendChild(adrNom);
       li.addEventListener('mousedown', e => { e.preventDefault(); choisirAdresse(i); });
       adrList.appendChild(li);
     });
