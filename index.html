@@ -64,7 +64,7 @@ p{margin:0;text-wrap:pretty}
 section{scroll-margin-top:76px}
 
 /* Zones claires : cases à cocher et champs en clair */
-.pkg,.opt,.base-card,.clair,.card,.dt-picker,.check-grid{color-scheme:light}
+.pkg,.opt,.clair,.card,.dt-picker,.check-grid{color-scheme:light}
 
 /* Boutons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 22px;border:var(--bord);border-radius:16px;box-shadow:var(--ombre);font-weight:800;font-size:18px;line-height:1.2;text-decoration:none;color:var(--encre);background:var(--creme);cursor:pointer;transition:transform .15s,box-shadow .15s,background .2s;text-align:center}
@@ -192,15 +192,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .carte-step{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;margin:6px 0 14px}
 .carte-step span{display:inline-grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:var(--lime);color:var(--encre);border:2px solid #000}
 .carte-step b{font-weight:800}
-.base-grid{display:grid;gap:14px;margin-bottom:12px}
-.base-card{position:relative;display:grid;gap:2px;background:var(--creme);color:var(--encre);border:3px solid #000;border-radius:18px;box-shadow:5px 5px 0 #000;padding:16px 50px 14px 16px;cursor:pointer;transition:transform .15s,box-shadow .15s}
-.base-card input{position:absolute;top:16px;right:16px;width:22px;height:22px;margin:0;accent-color:var(--encre)}
-.base-card strong{font-size:18px}
-.base-card em{font-style:normal;font-weight:800;font-size:24px}
-.base-card small{font-size:14px;color:var(--gris)}
-.base-card:has(input:checked){background:var(--lime);transform:translate(3px,3px);box-shadow:2px 2px 0 #000}
-.base-badge{position:absolute;top:-13px;left:14px;background:var(--rose);border:2px solid #000;border-radius:999px;padding:1px 10px;font-weight:800;font-size:12px;white-space:nowrap}
-.base-reco{margin-top:6px}
 .base-detail{background:var(--nuit);border:2px dashed var(--lavande);border-radius:14px;padding:12px 14px;font-size:15px;color:var(--lavande);margin:4px 0 26px}
 .base-detail:empty{display:none}
 .base-detail b{color:var(--creme)}
@@ -430,8 +421,6 @@ footer a{color:var(--lime)}
 @media (min-width:700px){
   .grille-mur{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
   .carte{height:330px}
-  .base-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .base-reco{margin-top:0}
   .options-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .opt-wide{grid-column:1/-1;flex-direction:row}
   .opt-wide .opt-video{flex:0 0 46%;aspect-ratio:auto;min-height:240px;border-bottom:0;border-right:3px solid #000}
@@ -447,7 +436,6 @@ footer a{color:var(--lime)}
   .pkg-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
   .pkg:nth-child(1){transform:rotate(-1.2deg)}
   .pkg:nth-child(3){transform:rotate(1deg)}
-  .base-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   .options-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .booking-grid{grid-template-columns:minmax(0,1fr) minmax(0,2.1fr)}
   .booking-info{position:sticky;top:96px}
@@ -496,7 +484,7 @@ html.theme-noel{--nuit:#0E2A1E;--nuit2:#154330;--nuit3:#1E5A40;--creme:#FFF7EC;-
 .theme-hiver .pkg::before{content:"";position:absolute;left:14px;right:14px;top:-13px;height:20px;background:#fff;border:3px solid #000;border-radius:22px 22px 12px 12px;box-shadow:0 3px 0 rgba(0,0,0,.15);pointer-events:none}
 .theme-hiver .recommended-badge,.theme-noel .recommended-badge{z-index:2;top:-24px}
 .theme-hiver .face.avant::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(220,245,255,.55),rgba(220,245,255,0) 55%);pointer-events:none}
-.theme-hiver .base-card,.theme-hiver .opt{box-shadow:5px 5px 0 #000,inset 0 3px 0 rgba(255,255,255,.9)}
+.theme-hiver .opt{box-shadow:5px 5px 0 #000,inset 0 3px 0 rgba(255,255,255,.9)}
 .theme-hiver .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(600px 300px at 85% 0%,rgba(127,216,255,.18),transparent 70%),radial-gradient(500px 260px at 0% 100%,rgba(191,240,255,.12),transparent 70%)}
 
 /* ===== Noël : guirlande, boules, rubans ===== */
@@ -873,7 +861,6 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
       </div>
 
       <form class="card reveal" style="--d:.15s" id="bookingForm" name="rendez-vous" method="POST">
-        <input type="hidden" name="form-name" value="rendez-vous">
         <input type="hidden" name="subject" id="mailSubject" value="Nouveau rendez-vous — BriAuto Clean">
         <p style="display:none"><label>Ne pas remplir : <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
 
@@ -1240,7 +1227,7 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
       setPosition(percentFromEvent(e.clientX));
     });
   });
-  // Envoi du formulaire de rendez-vous : Netlify Forms, puis FormSubmit en secours
+  // Envoi du formulaire de rendez-vous : vers l'agenda Google (seul endpoint)
   const bookingForm = document.getElementById('bookingForm');
   const formStatus = document.getElementById('formStatus');
   const submitBtn = document.getElementById('submitBtn');
@@ -1706,7 +1693,6 @@ details.pkg-addons>summary{flex-wrap:wrap;column-gap:10px;row-gap:0}
       .finally(() => { clearTimeout(timer); });
   }
   function etatJour(date){ const c = dispo[moisDe(date)]; return c ? c.etat : (GOOGLE_AGENDA_URL ? 'chargement' : 'erreur'); }
-  function dureeActuelle(){ return currentMode === 'formule' ? DUREE_FORMULE : DUREE_CARTE; }
   function creneauLibre(date, slot, duree){
     const c = dispo[moisDe(date)];
     const plages = c && c.occupe[isoOf(date)];
